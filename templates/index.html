@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Productivity App</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #2d3748; }
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white; padding: 1rem 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    #user-bar { display: flex; gap: 0.5rem; align-items: center; }
+    #user-bar input {
+      padding: 0.4rem 0.8rem; border-radius: 6px; border: none;
+      font-size: 0.9rem; width: 180px;
+    }
+    #user-bar button {
+      padding: 0.4rem 0.9rem; border-radius: 6px; border: none;
+      background: #fff; color: #667eea; font-weight: 600; cursor: pointer;
+    }
+    .container { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 0.5rem 1.2rem; border-radius: 20px; border: 2px solid #667eea;
+      background: white; color: #667eea; font-weight: 600; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active, .tab-btn:hover { background: #667eea; color: white; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: white; border-radius: 12px; padding: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.07); margin-bottom: 1rem;
+    }
+    .card h2 { font-size: 1.1rem; margin-bottom: 1rem; color: #4a5568; }
+    .form-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+    .form-row input, .form-row select, .form-row textarea {
+      flex: 1; min-width: 160px; padding: 0.5rem 0.75rem;
+      border: 1px solid #cbd5e0; border-radius: 8px; font-size: 0.9rem;
+    }
+    .form-row textarea { min-height: 70px; resize: vertical; }
+    .btn {
+      padding: 0.5rem 1.2rem; border-radius: 8px; border: none;
+      background: #667eea; color: white; font-weight: 600;
+      cursor: pointer; font-size: 0.9rem; transition: background 0.2s;
+    }
+    .btn:hover { background: #5a6fd6; }
+    .btn-danger { background: #e53e3e; }
+    .btn-danger:hover { background: #c53030; }
+    .btn-sm { padding: 0.3rem 0.7rem; font-size: 0.8rem; }
+    .badge {
+      display: inline-block; padding: 0.2rem 0.6rem; border-radius: 12px;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .badge-todo { background: #ebf8ff; color: #2b6cb0; }
+    .badge-in_progress { background: #fffaf0; color: #c05621; }
+    .badge-done { background: #f0fff4; color: #276749; }
+    .badge-low { background: #f0fff4; color: #276749; }
+    .badge-medium { background: #fffaf0; color: #c05621; }
+    .badge-high { background: #fff5f5; color: #c53030; }
+    .badge-urgent { background: #faf5ff; color: #6b46c1; }
+    .task-item {
+      border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.9rem 1rem;
+      margin-bottom: 0.6rem; display: flex; align-items: flex-start;
+      justify-content: space-between; gap: 0.5rem;
+    }
+    .task-item.done { opacity: 0.6; }
+    .task-title { font-weight: 600; margin-bottom: 0.2rem; }
+    .task-meta { font-size: 0.8rem; color: #718096; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .task-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap: 1rem; }
+    .stat-box {
+      background: #667eea; color: white; border-radius: 10px;
+      padding: 1rem; text-align: center;
+    }
+    .stat-box .stat-val { font-size: 2rem; font-weight: 700; }
+    .stat-box .stat-lbl { font-size: 0.8rem; opacity: 0.85; margin-top: 0.2rem; }
+    #msg-toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      background: #2d3748; color: white; padding: 0.75rem 1.2rem;
+      border-radius: 8px; font-size: 0.9rem; display: none; z-index: 999;
+      max-width: 320px;
+    }
+    .subject-dot {
+      width: 12px; height: 12px; border-radius: 50%; display: inline-block;
+    }
+    #pomodoro-clock {
+      font-size: 4rem; font-weight: 700; text-align: center;
+      color: #667eea; letter-spacing: 2px; margin: 1rem 0;
+    }
+    #pomodoro-task-label { text-align: center; color: #718096; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>📚 Student Productivity</h1>
+  <div id="user-bar">
+    <input id="username-input" placeholder="Enter username…" />
+    <button onclick="loadUser()">Load / Create</button>
+    <span id="user-display" style="font-size:0.9rem;opacity:0.85;"></span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('tasks')">✅ Tasks</button>
+    <button class="tab-btn" onclick="showTab('subjects')">📖 Subjects</button>
+    <button class="tab-btn" onclick="showTab('study')">⏱ Study</button>
+    <button class="tab-btn" onclick="showTab('pomodoro')">🍅 Pomodoro</button>
+    <button class="tab-btn" onclick="showTab('analytics')">📊 Analytics</button>
+  </div>
+
+  <!-- TASKS PANEL -->
+  <div id="panel-tasks" class="panel active">
+    <div class="card">
+      <h2>Create Task</h2>
+      <div class="form-row">
+        <input id="task-title" placeholder="Title *" />
+        <select id="task-priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
+        </select>
+        <select id="task-category">
+          <option value="study">Study</option>
+          <option value="personal">Personal</option>
+          <option value="project">Project</option>
+          <option value="exam">Exam</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <input id="task-desc" placeholder="Description (optional)" />
+        <input id="task-due" type="datetime-local" title="Due date" />
+        <input id="task-tags" placeholder="Tags (comma-separated)" />
+      </div>
+      <div class="form-row">
+        <select id="task-subject"><option value="">No subject</option></select>
+        <button class="btn" onclick="createTask()">Add Task</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>My Tasks
+        <span style="float:right;display:flex;gap:0.4rem;">
+          <select id="filter-status" onchange="loadTasks()" style="font-size:0.8rem;padding:0.3rem;">
+            <option value="">All statuses</option>
+            <option value="todo">To-do</option>
+            <option value="in_progress">In Progress</option>
+            <option value="done">Done</option>
+          </select>
+          <select id="filter-priority" onchange="loadTasks()" style="font-size:0.8rem;padding:0.3rem;">
+            <option value="">All priorities</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+          <input id="filter-search" placeholder="Search…" oninput="loadTasks()"
+            style="font-size:0.8rem;padding:0.3rem;border:1px solid #cbd5e0;border-radius:6px;width:120px;" />
+        </span>
+      </h2>
+      <div id="tasks-list"><em style="color:#a0aec0;">Load a user first.</em></div>
+    </div>
+  </div>
+
+  <!-- SUBJECTS PANEL -->
+  <div id="panel-subjects" class="panel">
+    <div class="card">
+      <h2>Add Subject</h2>
+      <div class="form-row">
+        <input id="subj-name" placeholder="Subject name *" />
+        <input id="subj-teacher" placeholder="Teacher (optional)" />
+        <input id="subj-color" type="color" value="#667eea" title="Subject colour" style="width:60px;padding:0.2rem;" />
+        <button class="btn" onclick="createSubject()">Add</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>My Subjects</h2>
+      <div id="subjects-list"><em style="color:#a0aec0;">Load a user first.</em></div>
+    </div>
+  </div>
+
+  <!-- STUDY SESSIONS PANEL -->
+  <div id="panel-study" class="panel">
+    <div class="card">
+      <h2>Log Study Session</h2>
+      <div class="form-row">
+        <select id="study-subject"><option value="">Select subject…</option></select>
+        <input id="study-mins" type="number" min="1" placeholder="Duration (minutes)" style="max-width:180px;" />
+        <input id="study-notes" placeholder="Notes (optional)" />
+        <button class="btn" onclick="createStudySession()">Log</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Study Summary</h2>
+      <div id="study-summary"><em style="color:#a0aec0;">Load a user first.</em></div>
+    </div>
+    <div class="card">
+      <h2>Session History</h2>
+      <div id="study-list"><em style="color:#a0aec0;"></em></div>
+    </div>
+  </div>
+
+  <!-- POMODORO PANEL -->
+  <div id="panel-pomodoro" class="panel">
+    <div class="card" style="text-align:center;">
+      <h2>🍅 Pomodoro Timer</h2>
+      <div id="pomodoro-clock">25:00</div>
+      <div id="pomodoro-task-label">No task linked</div>
+      <div class="form-row" style="justify-content:center;">
+        <select id="pomo-task"><option value="">No specific task</option></select>
+        <button class="btn" id="pomo-start-btn" onclick="startPomodoro()">Start</button>
+        <button class="btn btn-danger" id="pomo-complete-btn" onclick="completePomodoro()" disabled>Complete</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Pomodoro Stats</h2>
+      <div id="pomodoro-stats"><em style="color:#a0aec0;">Load a user first.</em></div>
+    </div>
+  </div>
+
+  <!-- ANALYTICS PANEL -->
+  <div id="panel-analytics" class="panel">
+    <div class="card">
+      <h2>Overview</h2>
+      <div id="analytics-summary" class="stat-grid"></div>
+    </div>
+    <div class="card">
+      <h2>By Category &amp; Priority</h2>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+        <div id="analytics-category" style="flex:1;min-width:200px;"></div>
+        <div id="analytics-priority" style="flex:1;min-width:200px;"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Streak</h2>
+      <div id="analytics-streak" class="stat-grid"></div>
+    </div>
+  </div>
+</div>
+
+<div id="msg-toast"></div>
+
+<script>
+const API = '';
+let currentUser = null;
+let pomoSessionId = null;
+let pomoInterval = null;
+let pomoStartTime = null;
+
+// ── Utilities ──────────────────────────────────────────────────────────────
+function toast(msg, err=false) {
+  const el = document.getElementById('msg-toast');
+  el.textContent = msg;
+  el.style.background = err ? '#c53030' : '#2d3748';
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.style.display='none', 3500);
+}
+
+async function api(method, path, body=null) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || res.statusText);
+  return data;
+}
+
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (currentUser) refreshPanel(name);
+}
+
+function refreshPanel(name) {
+  if (name==='tasks') loadTasks();
+  if (name==='subjects') loadSubjects();
+  if (name==='study') { loadStudySessions(); loadStudySummary(); }
+  if (name==='analytics') loadAnalytics();
+  if (name==='pomodoro') { loadPomoStats(); populatePomoTasks(); }
+}
+
+// ── User ───────────────────────────────────────────────────────────────────
+async function loadUser() {
+  const username = document.getElementById('username-input').value.trim();
+  if (!username) return toast('Enter a username', true);
+  try {
+    // try GET first
+    let user;
+    try {
+      user = await api('GET', `/users/${username}`);
+    } catch(e) {
+      // create if not found
+      user = await api('POST', '/users', {
+        username, display_name: username, email: `${username}@student.app`
+      });
+      toast(`Created new account: ${username}`);
+    }
+    currentUser = username;
+    document.getElementById('user-display').textContent = `👤 ${user.display_name}`;
+    // refresh all visible panel
+    const activePanel = document.querySelector('.panel.active');
+    if (activePanel) refreshPanel(activePanel.id.replace('panel-',''));
+    loadSubjects(); // always preload for dropdowns
+  } catch(e) { toast(e.message, true); }
+}
+
+// ── Subjects ───────────────────────────────────────────────────────────────
+async function loadSubjects() {
+  if (!currentUser) return;
+  try {
+    const subjects = await api('GET', `/users/${currentUser}/subjects`);
+    // Update dropdowns
+    ['task-subject','study-subject'].forEach(id => {
+      const sel = document.getElementById(id);
+      const prev = sel.value;
+      sel.innerHTML = id==='task-subject'
+        ? '<option value="">No subject</option>'
+        : '<option value="">Select subject…</option>';
+      subjects.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.id; opt.textContent = s.name;
+        sel.appendChild(opt);
+      });
+      sel.value = prev;
+    });
+    // Render list
+    const list = document.getElementById('subjects-list');
+    if (!subjects.length) { list.innerHTML='<em style="color:#a0aec0;">No subjects yet.</em>'; return; }
+    list.innerHTML = subjects.map(s => `
+      <div class="task-item">
+        <div>
+          <span class="subject-dot" style="background:${s.color||'#667eea'};"></span>
+          <strong style="margin-left:0.4rem;">${s.name}</strong>
+          ${s.teacher ? `<span style="color:#718096;font-size:0.85rem;"> — ${s.teacher}</span>` : ''}
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="deleteSubject('${s.id}')">Delete</button>
+      </div>`).join('');
+  } catch(e) { toast(e.message, true); }
+}
+
+async function createSubject() {
+  if (!currentUser) return toast('Load a user first', true);
+  const name = document.getElementById('subj-name').value.trim();
+  if (!name) return toast('Subject name required', true);
+  try {
+    await api('POST', `/users/${currentUser}/subjects`, {
+      name,
+      teacher: document.getElementById('subj-teacher').value.trim() || null,
+      color: document.getElementById('subj-color').value
+    });
+    document.getElementById('subj-name').value='';
+    document.getElementById('subj-teacher').value='';
+    toast('Subject created!');
+    loadSubjects();
+  } catch(e) { toast(e.message, true); }
+}
+
+async function deleteSubject(id) {
+  if (!currentUser) return;
+  try {
+    await api('DELETE', `/users/${currentUser}/subjects/${id}`);
+    toast('Subject deleted');
+    loadSubjects();
+  } catch(e) { toast(e.message, true); }
+}
+
+// ── Tasks ──────────────────────────────────────────────────────────────────
+async function loadTasks() {
+  if (!currentUser) return;
+  const statusF = document.getElementById('filter-status').value;
+  const prioF   = document.getElementById('filter-priority').value;
+  const searchF = document.getElementById('filter-search').value.trim();
+  let qs = [];
+  if (statusF)  qs.push(`status=${encodeURIComponent(statusF)}`);
+  if (prioF)    qs.push(`priority=${encodeURIComponent(prioF)}`);
+  if (searchF)  qs.push(`search=${encodeURIComponent(searchF)}`);
+  const q = qs.length ? '?' + qs.join('&') : '';
+  try {
+    const tasks = await api('GET', `/users/${currentUser}/tasks${q}`);
+    const list = document.getElementById('tasks-list');
+    if (!tasks.length) { list.innerHTML='<em style="color:#a0aec0;">No tasks found.</em>'; return; }
+    list.innerHTML = tasks.map(t => `
+      <div class="task-item ${t.status==='done'?'done':''}">
+        <div style="flex:1;">
+          <div class="task-title">${t.title}</div>
+          <div class="task-meta">
+            <span class="badge badge-${t.status}">${t.status.replace('_',' ')}</span>
+            <span class="badge badge-${t.priority}">${t.priority}</span>
+            <span>${t.category}</span>
+            ${t.due_date ? `<span>Due: ${t.due_date.slice(0,10)}</span>` : ''}
+            ${t.tags && t.tags.length ? `<span>🏷 ${t.tags.join(', ')}</span>` : ''}
+          </div>
+        </div>
+        <div class="task-actions">
+          ${t.status==='todo' ? `<button class="btn btn-sm" onclick="advanceTask('${t.id}','in_progress')">▶ Start</button>` : ''}
+          ${t.status==='in_progress' ? `<button class="btn btn-sm" onclick="advanceTask('${t.id}','done')">✓ Done</button>` : ''}
+          <button class="btn btn-danger btn-sm" onclick="deleteTask('${t.id}')">✕</button>
+        </div>
+      </div>`).join('');
+  } catch(e) { toast(e.message, true); }
+}
+
+async function createTask() {
+  if (!currentUser) return toast('Load a user first', true);
+  const title = document.getElementById('task-title').value.trim();
+  if (!title) return toast('Title required', true);
+  const dueRaw = document.getElementById('task-due').value;
+  const tagsRaw = document.getElementById('task-tags').value;
+  try {
+    await api('POST', `/users/${currentUser}/tasks`, {
+      title,
+      description: document.getElementById('task-desc').value.trim() || null,
+      priority: document.getElementById('task-priority').value,
+      category: document.getElementById('task-category').value,
+      subject_id: document.getElementById('task-subject').value || null,
+      due_date: dueRaw ? new Date(dueRaw).toISOString() : null,
+      tags: tagsRaw ? tagsRaw.split(',').map(t=>t.trim()).filter(Boolean) : []
+    });
+    document.getElementById('task-title').value='';
+    document.getElementById('task-desc').value='';
+    document.getElementById('task-due').value='';
+    document.getElementById('task-tags').value='';
+    toast('Task created!');
+    loadTasks();
+  } catch(e) { toast(e.message, true); }
+}
+
+async function advanceTask(id, newStatus) {
+  try {
+    await api('PATCH', `/users/${currentUser}/tasks/${id}/status`, {status: newStatus});
+    loadTasks();
+  } catch(e) { toast(e.message, true); }
+}
+
+async function deleteTask(id) {
+  try {
+    await api('DELETE', `/users/${currentUser}/tasks/${id}`);
+    toast('Task deleted');
+    loadTasks();
+  } catch(e) { toast(e.message, true); }
+}
+</script>
+
+<script>
+// ── Study Sessions ─────────────────────────────────────────────────────────
+async function createStudySession() {
+  if (!currentUser) return toast('Load a user first', true);
+  const subject_id = document.getElementById('study-subject').value;
+  const mins = parseInt(document.getElementById('study-mins').value);
+  if (!subject_id) return toast('Select a subject', true);
+  if (!mins || mins < 1) return toast('Duration must be a positive number', true);
+  try {
+    await api('POST', `/users/${currentUser}/study-sessions`, {
+      subject_id,
+      duration_minutes: mins,
+      notes: document.getElementById('study-notes').value.trim() || null
+    });
+    document.getElementById('study-mins').value='';
+    document.getElementById('study-notes').value='';
+    toast('Session logged!');
+    loadStudySessions();
+    loadStudySummary();
+  } catch(e) { toast(e.message, true); }
+}
+
+async function loadStudySessions() {
+  if (!currentUser) return;
+  try {
+    const sessions = await api('GET', `/users/${currentUser}/study-sessions`);
+    const list = document.getElementById('study-list');
+    if (!sessions.length) { list.innerHTML='<em style="color:#a0aec0;">No sessions yet.</em>'; return; }
+    list.innerHTML = sessions.map(s => `
+      <div class="task-item">
+        <div>
+          <strong>${s.duration_minutes} min</strong>
+          <span style="color:#718096;font-size:0.85rem;margin-left:0.5rem;">
+            ${s.created_at.slice(0,10)}
+          </span>
+          ${s.notes ? `<div style="font-size:0.85rem;color:#4a5568;margin-top:0.2rem;">${s.notes}</div>` : ''}
+        </div>
+      </div>`).join('');
+  } catch(e) { toast(e.message, true); }
+}
+
+async function loadStudySummary() {
+  if (!currentUser) return;
+  try {
+    const s = await api('GET', `/users/${currentUser}/study-sessions/summary`);
+    document.getElementById('study-summary').innerHTML = `
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-val">${s.total_hours}</div><div class="stat-lbl">Total Hours</div></div>
+        <div class="stat-box"><div class="stat-val">${s.total_sessions}</div><div class="stat-lbl">Sessions</div></div>
+      </div>
+      ${s.hours_per_subject.length ? `
+        <table style="width:100%;margin-top:1rem;border-collapse:collapse;font-size:0.9rem;">
+          <thead><tr style="text-align:left;color:#718096;">
+            <th style="padding:0.4rem;">Subject</th>
+            <th>Hours</th><th>Minutes</th>
+          </tr></thead>
+          <tbody>${s.hours_per_subject.map(r=>`
+            <tr style="border-top:1px solid #e2e8f0;">
+              <td style="padding:0.4rem;">${r.subject_name}</td>
+              <td>${r.total_hours}</td>
+              <td>${r.total_minutes}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>` : ''}`;
+  } catch(e) { toast(e.message, true); }
+}
+
+// ── Pomodoro ───────────────────────────────────────────────────────────────
+async function populatePomoTasks() {
+  if (!currentUser) return;
+  try {
+    const tasks = await api('GET', `/users/${currentUser}/tasks?status=in_progress`);
+    const sel = document.getElementById('pomo-task');
+    sel.innerHTML = '<option value="">No specific task</option>';
+    tasks.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t.id; opt.textContent = t.title;
+      sel.appendChild(opt);
+    });
+  } catch(e) {}
+}
+
+async function startPomodoro() {
+  if (!currentUser) return toast('Load a user first', true);
+  if (pomoInterval) return toast('A session is already running', true);
+  try {
+    const task_id = document.getElementById('pomo-task').value || null;
+    const s = await api('POST', `/users/${currentUser}/pomodoro/start`, { task_id });
+    pomoSessionId = s.id;
+    pomoStartTime = Date.now();
+    document.getElementById('pomo-start-btn').disabled = true;
+    document.getElementById('pomo-complete-btn').disabled = false;
+    const taskLabel = task_id
+      ? document.getElementById('pomo-task').selectedOptions[0].textContent
+      : 'Free focus session';
+    document.getElementById('pomodoro-task-label').textContent = taskLabel;
+    pomoInterval = setInterval(updateClock, 1000);
+    toast('Pomodoro started! Focus 🍅');
+  } catch(e) { toast(e.message, true); }
+}
+
+function updateClock() {
+  const elapsed = Math.floor((Date.now() - pomoStartTime) / 1000);
+  const remaining = Math.max(0, 25 * 60 - elapsed);
+  const mm = String(Math.floor(remaining / 60)).padStart(2,'0');
+  const ss = String(remaining % 60).padStart(2,'0');
+  document.getElementById('pomodoro-clock').textContent = `${mm}:${ss}`;
+}
+
+async function completePomodoro() {
+  if (!pomoSessionId) return;
+  try {
+    clearInterval(pomoInterval);
+    pomoInterval = null;
+    await api('POST', `/users/${currentUser}/pomodoro/${pomoSessionId}/complete`);
+    pomoSessionId = null;
+    document.getElementById('pomo-start-btn').disabled = false;
+    document.getElementById('pomo-complete-btn').disabled = true;
+    document.getElementById('pomodoro-clock').textContent = '25:00';
+    document.getElementById('pomodoro-task-label').textContent = 'No task linked';
+    toast('Pomodoro complete! Great work 🎉');
+    loadPomoStats();
+  } catch(e) { toast(e.message, true); }
+}
+
+async function loadPomoStats() {
+  if (!currentUser) return;
+  try {
+    const s = await api('GET', `/users/${currentUser}/pomodoro/stats`);
+    document.getElementById('pomodoro-stats').innerHTML = `
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-val">${s.total_pomodoros}</div><div class="stat-lbl">Total Pomodoros</div></div>
+        <div class="stat-box"><div class="stat-val">${s.total_focus_minutes}</div><div class="stat-lbl">Focus Minutes</div></div>
+        <div class="stat-box"><div class="stat-val">${s.today_count}</div><div class="stat-lbl">Today</div></div>
+      </div>`;
+  } catch(e) { toast(e.message, true); }
+}
+
+// ── Analytics ──────────────────────────────────────────────────────────────
+async function loadAnalytics() {
+  if (!currentUser) return;
+  try {
+    const [summary, bycat, byprio, streak] = await Promise.all([
+      api('GET', `/users/${currentUser}/analytics/summary`),
+      api('GET', `/users/${currentUser}/analytics/by-category`),
+      api('GET', `/users/${currentUser}/analytics/by-priority`),
+      api('GET', `/users/${currentUser}/analytics/streak`)
+    ]);
+
+    document.getElementById('analytics-summary').innerHTML = `
+      <div class="stat-box"><div class="stat-val">${summary.total_tasks}</div><div class="stat-lbl">Total Tasks</div></div>
+      <div class="stat-box"><div class="stat-val">${summary.completed_tasks}</div><div class="stat-lbl">Completed</div></div>
+      <div class="stat-box"><div class="stat-val">${summary.pending_tasks}</div><div class="stat-lbl">Pending</div></div>
+      <div class="stat-box"><div class="stat-val">${summary.completion_rate_pct}%</div><div class="stat-lbl">Completion Rate</div></div>
+      <div class="stat-box"><div class="stat-val">${summary.overdue_count}</div><div class="stat-lbl">Overdue</div></div>`;
+
+    const catHtml = '<strong>By Category</strong><br>' + bycat.map(c =>
+      `<div style="margin:0.3rem 0;font-size:0.9rem;">
+        ${c.category}: <strong>${c.count}</strong>
+        <div style="background:#667eea;height:8px;border-radius:4px;width:${Math.min(100,c.count*20)}%;margin-top:2px;"></div>
+       </div>`).join('');
+    document.getElementById('analytics-category').innerHTML = catHtml;
+
+    const prioHtml = '<strong>By Priority</strong><br>' + byprio.map(p =>
+      `<div style="margin:0.3rem 0;font-size:0.9rem;">
+        ${p.priority}: <strong>${p.count}</strong>
+        <div style="background:#764ba2;height:8px;border-radius:4px;width:${Math.min(100,p.count*20)}%;margin-top:2px;"></div>
+       </div>`).join('');
+    document.getElementById('analytics-priority').innerHTML = prioHtml;
+
+    document.getElementById('analytics-streak').innerHTML = `
+      <div class="stat-box"><div class="stat-val">${streak.current_streak}</div><div class="stat-lbl">Current Streak 🔥</div></div>
+      <div class="stat-box"><div class="stat-val">${streak.longest_streak}</div><div class="stat-lbl">Longest Streak 🏆</div></div>`;
+  } catch(e) { toast(e.message, true); }
+}
+</script>
+</body>
+</html>
